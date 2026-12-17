@@ -1,122 +1,67 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { BrowserRouter, Link, NavLink, Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import ProtectedRoute from './components/ProtectedRoute';
+import GuestRoute from './components/GuestRoute';
+import AuthPage from './pages/AuthPage';
+import './App.css';
 
-function App() {
-  const [count, setCount] = useState(0)
-
+function AppLayout() {
+  const { user, logout } = useAuth();
+  const links = [
+    ['/', '⌂', 'Home Feed'], ['/explore', '⌕', 'Explore'], ['/following', '♡', 'Following'],
+    ['/messages', '✉', 'Messages'], ['/profile', '◉', 'My Profile'], ['/notifications', '♧', 'Notifications'], ['/settings', '⚙', 'Settings'],
+  ];
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <div className="app-shell">
+      <header className="topbar">
+        <Link className="brand" to="/">social<span>ly.</span></Link>
+        <div className="search"><input aria-label="Search" placeholder="Search people or posts..." disabled /></div>
+        <div className="top-actions">
+          <Link className="icon-btn" to="/messages" title="Messages" aria-label="Messages">✉</Link>
+          <Link className="icon-btn" to="/notifications" title="Notifications" aria-label="Notifications">♧</Link>
+          <div className="user-chip"><img className="avatar" src={user?.profilePicture || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=faces'} alt="" /><span className="user-details"><strong>{user?.fullName || user?.username}</strong><small>@{user?.username}</small></span></div>
+          <button className="logout-btn" onClick={logout}>Log out</button>
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      </header>
+      <div className="layout">
+        <aside className="sidebar">
+          <nav className="nav">{links.map(([to, icon, label]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => isActive ? 'active' : ''}><span className="ico">{icon}</span><span className="nav-label">{label}</span></NavLink>)}</nav>
+          <div className="side-note">A little space to share your world.<br />© 2026 Socially</div>
+        </aside>
+        <main className="main"><Routes>
+          <Route path="/" element={<Page title={`Welcome to Socially, ${user?.fullName?.split(' ')[0] || user?.username} ✨`} description="Your community feed will appear here as we build Phase C." />} />
+          <Route path="/explore" element={<Page title="Explore" description="Discover conversations, creators and trending topics. Explore features are coming in Phase D." />} />
+          <Route path="/following" element={<Page title="Following" description="Recent posts from people you follow will appear here." />} />
+          <Route path="/messages" element={<Page title="Messages" description="Your conversations will be connected to the messaging API in Phase F." />} />
+          <Route path="/profile" element={<Page title="My Profile" description="Your profile details will be loaded from your account and editable in a later phase." />} />
+          <Route path="/notifications" element={<Page title="Notifications" description="Your likes, comments and follow notifications will appear here in Phase E." />} />
+          <Route path="/settings" element={<Page title="Settings" description="Profile settings, privacy and dark mode will be added in Phase E." />} />
+          <Route path="*" element={<Page title="Page not found" description="The page you are looking for does not exist." />} />
+        </Routes></main>
+        <aside className="rightbar">
+          <div className="panel"><div className="profile-mini"><img className="avatar" src={user?.profilePicture || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=faces'} alt="" /><div className="info"><strong>{user?.fullName || user?.username}</strong><small>@{user?.username}</small></div></div></div>
+          <div className="panel"><h3 className="panel-title">Your Socially space</h3><p style={{ color: 'var(--muted)', fontSize: 12, lineHeight: 1.7, margin: 0 }}>Your account is connected. We will add posts, people and activity as the remaining phases are completed.</p></div>
+        </aside>
+      </div>
+    </div>
+  );
 }
 
-export default App
+function Page({ title, description }) {
+  return <section className="page-placeholder"><h1>{title}</h1><p>{description}</p></section>;
+}
+
+function AppRoutes() {
+  return <Routes>
+    <Route element={<GuestRoute />}>
+      <Route path="/login" element={<AuthPage mode="login" />} />
+      <Route path="/register" element={<AuthPage mode="register" />} />
+    </Route>
+    <Route element={<ProtectedRoute />}><Route path="/*" element={<AppLayout />} /></Route>
+    <Route path="*" element={<Navigate to="/" replace />} />
+  </Routes>;
+}
+
+export default function App() {
+  return <BrowserRouter><AuthProvider><AppRoutes /></AuthProvider></BrowserRouter>;
+}

@@ -1,16 +1,18 @@
-# React + Vite
+# Socially Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React + Vite frontend for the Socially full-stack project.
 
-Currently, two official plugins are available:
+## Setup
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+1. Open a terminal in the `client` folder.
+2. Run `npm install`.
+3. Check that `.env` contains `VITE_API_URL=http://localhost:5000/api`.
+4. Start the backend in a separate terminal.
+5. Run `npm run dev` and open the local URL printed by Vite (usually http://localhost:5173).
 
-## React Compiler
+## Implemented so far
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- Phase A: React Router routes, responsive three-column shell, Socially design styles, API client.
+- Phase B: Login, registration, JWT token storage, automatic Bearer header, session restore with `GET /auth/me`, protected and guest routes, logout, inline errors.
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+The API base URL is configured through `VITE_API_URL`. The backend must allow the frontend origin through its `CLIENT_URL` environment variable.
