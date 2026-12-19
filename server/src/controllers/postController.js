@@ -1,19 +1,17 @@
-import fs from 'fs';
-import path from 'path';
 import mongoose from 'mongoose';
 import Post, { CATEGORIES } from '../models/Post.js';
 import Follow from '../models/Follow.js';
 import User from '../models/User.js';
+import { uploadMedia, deleteMedia, MAX_VIDEO_SECONDS } from '../services/media.js';
 
 const USER_FIELDS = 'username fullName profilePicture';
 const PAGE_SIZE = 10;
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
 const extractTags = (text = '') => [
   ...new Set((text.match(/#([a-zA-Z0-9_]+)/g) || []).map((t) => t.slice(1).toLowerCase())),
 ];
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const removeFile = (imagePath) =>
-  fs.unlink(path.join(process.cwd(), imagePath), () => {});
 
 async function paginate(filter, req, res) {
   const page = Math.max(parseInt(req.query.page) || 1, 1);
@@ -26,15 +24,26 @@ async function paginate(filter, req, res) {
 }
 
 export async function createPost(req, res) {
-  if (!req.file) return res.status(400).json({ message: 'An image is required' });
+  if (!req.file) return res.status(400).json({ message: 'An image or video is required' });
+
   const { caption = '', category = 'lifestyle' } = req.body;
-  if (!CATEGORIES.includes(category)) {
-    removeFile(`/uploads/${req.file.filename}`);
-    return res.status(400).json({ message: 'Invalid category' });
+  if (!CATEGORIES.includes(category)) return res.status(400).json({ message: 'Invalid category' });
+
+  const isVideo = req.file.mimetype.startsWith('video/');
+  if (!isVideo && req.file.size > MAX_IMAGE_BYTES) {
+    return res.status(400).json({ message: 'Images must be under 10 MB' });
   }
+
+  const media = await uploadMedia(req.file);
+
+  if (media.mediaType === 'video' && media.duration > MAX_VIDEO_SECONDS) {
+    await deleteMedia(media.publicId, 'video');
+    return res.status(400).json({ message: `Videos must be ${MAX_VIDEO_SECONDS} seconds or shorter` });
+  }
+
   const post = await Post.create({
     user: req.user._id,
-    image: `/uploads/${req.file.filename}`,
+    ...media,
     caption,
     category,
     hashtags: extractTags(caption),
@@ -50,8 +59,9 @@ export async function getFeed(req, res) {
 
 export async function getExplore(req, res) {
   const filter = {};
-  const { category, q } = req.query;
+  const { category, q, type } = req.query;
   if (category && CATEGORIES.includes(category)) filter.category = category;
+  if (type === 'image' || type === 'video') filter.mediaType = type;
   if (q) {
     const term = q.trim();
     filter.$or = term.startsWith('#')
@@ -59,6 +69,10 @@ export async function getExplore(req, res) {
       : [{ caption: new RegExp(escapeRegex(term), 'i') }, { hashtags: term.toLowerCase() }];
   }
   await paginate(filter, req, res);
+}
+
+export async function getReels(req, res) {
+  await paginate({ mediaType: 'video' }, req, res);
 }
 
 export async function getPost(req, res) {
@@ -94,7 +108,7 @@ export async function deletePost(req, res) {
   if (!post) return res.status(404).json({ message: 'Post not found' });
   if (!post.user.equals(req.user._id)) return res.status(403).json({ message: 'Not your post' });
   await post.deleteOne();
-  removeFile(post.image);
+  await deleteMedia(post.publicId, post.mediaType);
   res.json({ message: 'Post deleted' });
 }
 

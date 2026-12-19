@@ -1,19 +1,13 @@
 import multer from 'multer';
-import crypto from 'crypto';
-import fs from 'fs';
 
-const dir = 'uploads';
-fs.mkdirSync(dir, { recursive: true });
-
-const EXT = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif' };
+const IMAGES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+const VIDEOS = ['video/mp4', 'video/quicktime', 'video/webm'];
 
 export const upload = multer({
-  storage: multer.diskStorage({
-    destination: dir,
-    filename: (req, file, cb) =>
-      cb(null, crypto.randomBytes(16).toString('hex') + EXT[file.mimetype]),
-  }),
-  limits: { fileSize: 5 * 1024 * 1024 },
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 50 * 1024 * 1024 },
   fileFilter: (req, file, cb) =>
-    EXT[file.mimetype] ? cb(null, true) : cb(new Error('Only JPG, PNG, WEBP or GIF images are allowed')),
+    [...IMAGES, ...VIDEOS].includes(file.mimetype)
+      ? cb(null, true)
+      : cb(new Error('Only JPG, PNG, WEBP, GIF images or MP4, MOV, WEBM videos are allowed')),
 });
