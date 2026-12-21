@@ -2,6 +2,8 @@ import mongoose from 'mongoose';
 import Post, { CATEGORIES } from '../models/Post.js';
 import Follow from '../models/Follow.js';
 import User from '../models/User.js';
+import Like from '../models/Like.js';
+import Comment from '../models/Comment.js';
 import { uploadMedia, deleteMedia, MAX_VIDEO_SECONDS } from '../services/media.js';
 
 const USER_FIELDS = 'username fullName profilePicture';
@@ -13,6 +15,14 @@ const extractTags = (text = '') => [
 ];
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+async function withViewerState(posts, userId) {
+  const ids = posts.map((p) => p._id);
+  const liked = new Set(
+    (await Like.find({ user: userId, post: { $in: ids } }).distinct('post')).map(String)
+  );
+  return posts.map((p) => ({ ...p.toJSON(), likedByMe: liked.has(String(p._id)) }));
+}
+
 async function paginate(filter, req, res) {
   const page = Math.max(parseInt(req.query.page) || 1, 1);
   const posts = await Post.find(filter)
@@ -20,7 +30,11 @@ async function paginate(filter, req, res) {
     .skip((page - 1) * PAGE_SIZE)
     .limit(PAGE_SIZE + 1)
     .populate('user', USER_FIELDS);
-  res.json({ posts: posts.slice(0, PAGE_SIZE), page, hasMore: posts.length > PAGE_SIZE });
+  res.json({
+    posts: await withViewerState(posts.slice(0, PAGE_SIZE), req.user._id),
+    page,
+    hasMore: posts.length > PAGE_SIZE,
+  });
 }
 
 export async function createPost(req, res) {
@@ -49,7 +63,7 @@ export async function createPost(req, res) {
     hashtags: extractTags(caption),
   });
   await post.populate('user', USER_FIELDS);
-  res.status(201).json({ post });
+  res.status(201).json({ post: { ...post.toJSON(), likedByMe: false } });
 }
 
 export async function getFeed(req, res) {
@@ -79,7 +93,8 @@ export async function getPost(req, res) {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: 'Post not found' });
   const post = await Post.findById(req.params.id).populate('user', USER_FIELDS);
   if (!post) return res.status(404).json({ message: 'Post not found' });
-  res.json({ post });
+  const [withState] = await withViewerState([post], req.user._id);
+  res.json({ post: withState });
 }
 
 export async function updatePost(req, res) {
@@ -99,7 +114,8 @@ export async function updatePost(req, res) {
   }
   await post.save();
   await post.populate('user', USER_FIELDS);
-  res.json({ post });
+  const [withState] = await withViewerState([post], req.user._id);
+  res.json({ post: withState });
 }
 
 export async function deletePost(req, res) {
@@ -107,8 +123,13 @@ export async function deletePost(req, res) {
   const post = await Post.findById(req.params.id);
   if (!post) return res.status(404).json({ message: 'Post not found' });
   if (!post.user.equals(req.user._id)) return res.status(403).json({ message: 'Not your post' });
+
   await post.deleteOne();
-  await deleteMedia(post.publicId, post.mediaType);
+  await Promise.all([
+    Like.deleteMany({ post: post._id }),
+    Comment.deleteMany({ post: post._id }),
+    deleteMedia(post.publicId, post.mediaType),
+  ]);
   res.json({ message: 'Post deleted' });
 }
 

@@ -4,6 +4,9 @@ import { upload } from '../middleware/upload.js';
 import {
   createPost, getFeed, getExplore, getReels, getPost, updatePost, deletePost,
 } from '../controllers/postController.js';
+import {
+  likePost, unlikePost, getComments, addComment,
+} from '../controllers/engagementController.js';
 
 const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 const router = Router();
@@ -16,5 +19,9 @@ router.get('/reels', wrap(getReels));
 router.get('/:id', wrap(getPost));
 router.put('/:id', wrap(updatePost));
 router.delete('/:id', wrap(deletePost));
+router.post('/:id/like', wrap(likePost));
+router.delete('/:id/like', wrap(unlikePost));
+router.get('/:id/comments', wrap(getComments));
+router.post('/:id/comments', wrap(addComment));
 
 export default router;
