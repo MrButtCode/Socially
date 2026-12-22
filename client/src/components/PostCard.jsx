@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import api from '../api';
+import { deletePost, updatePost } from '../api/posts';
+import { setBookmark } from '../lib/bookmarks';
+import BookmarkButton from './BookmarkButton';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { CATEGORIES, timeAgo } from '../lib/format';
@@ -21,7 +23,7 @@ function EditPostModal({ post, onClose, onSaved }) {
     e.preventDefault();
     setSaving(true);
     try {
-      const { data } = await api.put(`/posts/${post._id}`, { caption, category });
+      const { data } = await updatePost(post._id, { caption, category });
       onSaved(data.post);
       toast('Post updated');
       onClose();
@@ -32,7 +34,7 @@ function EditPostModal({ post, onClose, onSaved }) {
   }
 
   return (
-    <Modal title="Edit post" onClose={onClose}>
+    <Modal title="Edit post" onClose={onClose} busy={saving}>
       <form onSubmit={save}>
         <label className="field-label" htmlFor="edit-caption">Caption</label>
         <textarea id="edit-caption" value={caption} maxLength={500} onChange={(e) => setCaption(e.target.value)} />
@@ -41,7 +43,7 @@ function EditPostModal({ post, onClose, onSaved }) {
           {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
         <div className="modal-actions">
-          <button type="button" className="secondary" onClick={onClose}>Cancel</button>
+          <button type="button" className="secondary" onClick={onClose} disabled={saving}>Cancel</button>
           <button type="submit" className="primary" disabled={saving}>{saving ? 'Saving...' : 'Save changes'}</button>
         </div>
       </form>
@@ -59,13 +61,23 @@ export default function PostCard({ post: initialPost, onDeleted, startOpen = fal
   const [deleting, setDeleting] = useState(false);
   const [showComments, setShowComments] = useState(startOpen);
 
-  const isMine = post.user?._id === me?.id;
+  const isMine = !!me && String(post.user?._id) === String(me.id || me._id);
+  const menuRef = useRef(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const outside = (e) => { if (!menuRef.current?.contains(e.target)) setMenuOpen(false); };
+    const key = (e) => { if (e.key === 'Escape') setMenuOpen(false); };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', key); };
+  }, [menuOpen]);
   const isVideo = post.mediaType === 'video';
 
   async function doDelete() {
     setDeleting(true);
     try {
-      await api.delete(`/posts/${post._id}`);
+      await deletePost(post._id);
+      try { setBookmark(me.id || me._id, post._id, false); } catch { /* Storage may be unavailable. */ }
       toast('Post deleted');
       onDeleted?.(post._id);
     } catch (err) {
@@ -76,7 +88,7 @@ export default function PostCard({ post: initialPost, onDeleted, startOpen = fal
   }
 
   const changeCommentCount = (delta) =>
-    setPost((p) => ({ ...p, commentsCount: Math.max(0, p.commentsCount + delta) }));
+    setPost((p) => ({ ...p, commentsCount: Math.max(0, (p.commentsCount || 0) + delta) }));
 
   return (
     <article className="post">
@@ -87,10 +99,10 @@ export default function PostCard({ post: initialPost, onDeleted, startOpen = fal
           <div className="handle">@{post.user?.username} · {timeAgo(post.createdAt)}</div>
         </div>
         {isMine && (
-          <div className="post-menu-wrap">
+          <div className="post-menu-wrap" ref={menuRef}>
             <button className="more" onClick={() => setMenuOpen((o) => !o)} aria-label="Post options" aria-expanded={menuOpen}>⋯</button>
             {menuOpen && (
-              <div className="post-menu" onMouseLeave={() => setMenuOpen(false)}>
+              <div className="post-menu">
                 <button onClick={() => { setMenuOpen(false); setEditing(true); }}>Edit</button>
                 <button className="danger" onClick={() => { setMenuOpen(false); setConfirming(true); }}>Delete</button>
               </div>
@@ -110,6 +122,7 @@ export default function PostCard({ post: initialPost, onDeleted, startOpen = fal
         <button className="action" onClick={() => setShowComments((s) => !s)} aria-expanded={showComments} aria-label="Comments">
           💬<span>{post.commentsCount}</span>
         </button>
+        <BookmarkButton postId={post._id} />
         <Link className="post-category" to={`/explore?category=${post.category}`}>{post.category}</Link>
       </div>
 
