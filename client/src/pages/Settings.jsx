@@ -15,6 +15,8 @@ export default function Settings() {
       </div>
       <div className="settings-row"><div><h2>Your account</h2><p>Manage your profile.</p></div>
         <Link className="secondary" to={`/profile/${user?.username}`}>My profile</Link></div>
+      <div className="settings-row"><div><h2>Community Guidelines</h2></div><Link className="secondary" to="/guidelines">Read</Link></div>
+      {user?.role === 'admin' && <div className="settings-row"><div><h2>Moderation</h2></div><Link className="secondary" to="/admin">Admin panel</Link></div>}
       <div className="settings-row"><div><h2>Session</h2><p>Sign out of this device.</p></div><button className="secondary" onClick={logout}>Log out</button></div>
     </section>
   );

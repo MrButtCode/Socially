@@ -10,7 +10,7 @@ const publicUser = (u) => ({
   email: u.email,
   profilePicture: u.profilePicture,
   bio: u.bio,
-  isPrivate: u.isPrivate,
+  isPrivate: u.isPrivate, role: u.role,
   createdAt: u.createdAt,
 });
 
@@ -36,6 +36,7 @@ export async function login(req, res, next) {
     if (!user || !(await user.matchPassword(password))) {
       return res.status(401).json({ message: 'Invalid email or password' });
     }
+    if (user.suspended) return res.status(403).json({ message: 'Your account is suspended for breaking the community guidelines' });
     res.json({ token: signToken(user._id), user: publicUser(user) });
   } catch (err) {
     next(err);

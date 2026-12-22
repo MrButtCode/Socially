@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { deletePost, updatePost } from '../api/posts';
 import { setBookmark } from '../lib/bookmarks';
+import ReportButton from './ReportButton';
 import BookmarkButton from './BookmarkButton';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -123,6 +124,7 @@ export default function PostCard({ post: initialPost, onDeleted, startOpen = fal
           💬<span>{post.commentsCount}</span>
         </button>
         <BookmarkButton postId={post._id} />
+        {!isMine && <ReportButton targetType="post" targetId={post._id} />}
         <Link className="post-category" to={`/explore?category=${post.category}`}>{post.category}</Link>
       </div>
 

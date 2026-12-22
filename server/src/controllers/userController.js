@@ -61,7 +61,7 @@ export async function updateMe(req, res) {
   res.json({
     user: {
       id: u._id, username: u.username, email: u.email, fullName: u.fullName,
-      bio: u.bio, profilePicture: u.profilePicture, isPrivate: u.isPrivate,
+      bio: u.bio, role: u.role, profilePicture: u.profilePicture, isPrivate: u.isPrivate,
     },
   });
 }
