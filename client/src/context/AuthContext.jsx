@@ -54,7 +54,8 @@ export function AuthProvider({ children }) {
     setUser(null);
   }
 
-  const value = useMemo(() => ({ user, token, loading, login, register, logout }), [user, token, loading]);
+  // setUser is exposed so pages (e.g. Edit profile) can update the header instantly.
+  const value = useMemo(() => ({ user, setUser, token, loading, login, register, logout }), [user, token, loading]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
