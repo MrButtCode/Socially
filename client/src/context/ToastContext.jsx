@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 
+import Toast from '../components/Toast';
+
 const ToastContext = createContext(() => {});
 
 export function ToastProvider({ children }) {
@@ -16,9 +18,11 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={show}>
       {children}
-      {toast && <div className="toast" role="status">{toast.text}</div>}
+      {toast && <Toast text={toast.text} />}
     </ToastContext.Provider>
   );
 }
 
+// Keep the existing shared hook import path used by the client.
+// eslint-disable-next-line react-refresh/only-export-components
 export const useToast = () => useContext(ToastContext);

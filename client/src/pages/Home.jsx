@@ -1,5 +1,6 @@
 import { Link, useOutletContext } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { FEED_PATH } from '../api/posts';
 import usePagedList from '../hooks/usePagedList';
 import Avatar from '../components/Avatar';
 import PostCard from '../components/PostCard';
@@ -10,7 +11,7 @@ export default function Home() {
   const { postVersion, openComposer } = useOutletContext();
   // _v changes after a new post, which reloads the feed (the server ignores it).
   const { items, setItems, loading, loadingMore, error, hasMore, loadMore, reload } = usePagedList(
-    '/posts/feed',
+    FEED_PATH,
     'posts',
     { _v: postVersion }
   );
@@ -55,10 +56,10 @@ export default function Home() {
       )}
 
       {items.map((post) => (
-        <PostCard key={post._id} post={post} onDeleted={(id) => setItems((prev) => prev.filter((p) => p._id !== id))} />
+        <PostCard key={post._id} post={post} onDeleted={(id) => { setItems((prev) => prev.filter((p) => p._id !== id)); reload(); }} />
       ))}
 
-      {hasMore && (
+      {hasMore && !loading && (
         <div className="pagination">
           <button className="load-more" onClick={loadMore} disabled={loadingMore}>{loadingMore ? 'Loading...' : 'Load more'}</button>
         </div>

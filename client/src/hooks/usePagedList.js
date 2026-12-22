@@ -1,57 +1,60 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import api from '../api';
 
-/**
- * Loads a paginated list from the API ({ [key]: [], page, hasMore }).
- * Reloads from page 1 whenever path, key or params change.
- */
-export default function usePagedList(path, key, params = {}) {
-  const [items, setItems] = useState([]);
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState('');
-  const requestId = useRef(0);
-  const paramsKey = JSON.stringify(params);
+const empty = (identity) => ({ identity, items: [], page: 0, hasMore: false, loading: true, loadingMore: false, error: '' });
 
-  const fetchPage = useCallback(
-    async (pageNumber, replace) => {
-      const id = ++requestId.current;
-      try {
-        const { data } = await api.get(path, { params: { ...JSON.parse(paramsKey), page: pageNumber } });
-        if (id !== requestId.current) return;
-        setItems((prev) => (replace ? data[key] : [...prev, ...data[key]]));
-        setPage(pageNumber);
-        setHasMore(Boolean(data.hasMore));
-        setError('');
-      } catch (err) {
-        if (id !== requestId.current) return;
-        setError(err.response?.data?.message || 'Could not load this. Check your connection and try again.');
-      } finally {
-        if (id === requestId.current) {
-          setLoading(false);
-          setLoadingMore(false);
-        }
-      }
-    },
-    [path, key, paramsKey]
-  );
+export default function usePagedList(path, key, params = {}) {
+  const paramsKey = JSON.stringify(params);
+  const identity = JSON.stringify([path, key, paramsKey]);
+  const [state, setState] = useState(() => empty(identity));
+  const controller = useRef(null);
+  const current = state.identity === identity ? state : empty(identity);
+
+  const fetchPage = useCallback(async (page, replace) => {
+    controller.current?.abort();
+    const request = new AbortController();
+    controller.current = request;
+    try {
+      const { data } = await api.get(path, { params: { ...JSON.parse(paramsKey), page }, signal: request.signal });
+      if (request.signal.aborted) return;
+      setState((previous) => {
+        const combined = replace || previous.identity !== identity ? data[key] : [...previous.items, ...data[key]];
+        const items = [...new Map(combined.map((item) => [item._id || item.id, item])).values()];
+        return { identity, items, page, hasMore: Boolean(data.hasMore), loading: false, loadingMore: false, error: '' };
+      });
+    } catch (err) {
+      if (request.signal.aborted) return;
+      setState((previous) => ({
+        ...(previous.identity === identity ? previous : empty(identity)),
+        loading: false, loadingMore: false,
+        error: err.response?.data?.message || 'Could not load this. Check your connection and try again.',
+      }));
+    } finally {
+      if (controller.current === request) controller.current = null;
+    }
+  }, [path, key, paramsKey, identity]);
 
   useEffect(() => {
-    setLoading(true);
-    setItems([]);
     fetchPage(1, true);
+    return () => controller.current?.abort();
   }, [fetchPage]);
 
-  const loadMore = () => {
-    setLoadingMore(true);
-    fetchPage(page + 1, false);
-  };
-  const reload = () => {
-    setLoading(true);
-    fetchPage(1, true);
-  };
+  const loadMore = useCallback(() => {
+    if (controller.current || state.identity !== identity || !state.hasMore || state.loading || state.loadingMore) return;
+    setState((previous) => ({ ...previous, loadingMore: true, error: '' }));
+    fetchPage(state.page + 1, false);
+  }, [state, identity, fetchPage]);
 
-  return { items, setItems, loading, loadingMore, error, hasMore, loadMore, reload };
+  const reload = useCallback(() => {
+    setState(empty(identity));
+    fetchPage(1, true);
+  }, [identity, fetchPage]);
+
+  const setItems = useCallback((update) => {
+    setState((previous) => previous.identity === identity
+      ? { ...previous, items: typeof update === 'function' ? update(previous.items) : update }
+      : previous);
+  }, [identity]);
+
+  return { ...current, setItems, loadMore, reload };
 }
