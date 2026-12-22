@@ -9,6 +9,8 @@ const userSchema = new mongoose.Schema(
     password: { type: String, required: true, minlength: 6, select: false }, // hidden from queries by default
     profilePicture: { type: String, default: '' },
     bio: { type: String, default: '', maxlength: 160 },
+    role: { type: String, enum: ['user', 'admin'], default: 'user' },
+    suspended: { type: Boolean, default: false },
     isPrivate: { type: Boolean, default: false },
   },
   { timestamps: true }

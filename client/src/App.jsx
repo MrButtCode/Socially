@@ -2,6 +2,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import ErrorBoundary from './components/ErrorBoundary';
+import Admin from './pages/Admin';
+import Guidelines from './pages/Guidelines';
 import Settings from './pages/Settings';
 import { ToastProvider } from './context/ToastContext';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -37,6 +39,8 @@ function AppRoutes() {
           <Route path="profile/:username" element={<Profile />} />
           <Route path="messages" element={<ComingSoon title="Messages" description="Direct messages are coming soon." />} />
           <Route path="notifications" element={<ComingSoon title="Notifications" description="Likes, comments and new followers will appear here soon." />} />
+          <Route path="admin" element={<Admin />} />
+          <Route path="guidelines" element={<Guidelines />} />
           <Route path="settings" element={<Settings />} />
           <Route path="*" element={<NotFound />} />
         </Route>

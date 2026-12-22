@@ -11,6 +11,7 @@ export async function protect(req, res, next) {
     const user = await User.findById(id);
     if (!user) return res.status(401).json({ message: 'User no longer exists' });
 
+    if (user.suspended) return res.status(401).json({ message: 'Account suspended' });
     req.user = user;
     next();
   } catch {
