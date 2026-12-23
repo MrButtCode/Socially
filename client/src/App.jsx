@@ -15,6 +15,7 @@ import Explore from './pages/Explore';
 import Reels from './pages/Reels';
 import Profile from './pages/Profile';
 import PostDetail from './pages/PostDetail';
+import Messages from './pages/Messages';
 import ComingSoon from './pages/ComingSoon';
 import NotFound from './pages/NotFound';
 import './App.css';
@@ -37,7 +38,7 @@ function AppRoutes() {
           <Route path="post/:id" element={<PostDetail />} />
           <Route path="profile" element={<Profile />} />
           <Route path="profile/:username" element={<Profile />} />
-          <Route path="messages" element={<ComingSoon title="Messages" description="Direct messages are coming soon." />} />
+          <Route path="messages" element={<Messages />} />
           <Route path="notifications" element={<ComingSoon title="Notifications" description="Likes, comments and new followers will appear here soon." />} />
           <Route path="admin" element={<Admin />} />
           <Route path="guidelines" element={<Guidelines />} />

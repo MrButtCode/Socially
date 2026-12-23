@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Navigate, useOutletContext, useParams } from 'react-router-dom';
+import { Link, Navigate, useOutletContext, useParams } from 'react-router-dom';
 import api from '../api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -88,11 +88,14 @@ function ProfileView({ username }) {
             {profile.isMe ? (
               <button className="secondary" onClick={() => setEditing(true)}>Edit profile</button>
             ) : (
+              <>
+              <Link className="secondary" to={`/messages?to=${profile.username}`}>Message</Link>
               <FollowButton
                 userId={profile.id}
                 initialFollowing={profile.isFollowing}
                 onChange={(d) => setProfile((p) => ({ ...p, isFollowing: d.following, followersCount: d.followersCount }))}
               />
+              </>
             )}
           </div>
         </div>
